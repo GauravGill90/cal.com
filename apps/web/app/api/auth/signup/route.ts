@@ -1,6 +1,7 @@
 import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
 import { parseRequestData } from "app/api/parseRequestData";
 import { NextResponse, type NextRequest } from "next/server";
+import { ZodError } from "zod";
 
 import calcomSignupHandler from "./handlers/calcomSignupHandler";
 import selfHostedSignupHandler from "./handlers/selfHostedHandler";
@@ -55,6 +56,14 @@ async function handler(req: NextRequest) {
 
     await ensureSignupIsEnabled(body);
 
+    // Validate input at the top of the handler per Cal.com conventions.
+    // This ensures invalid email / weak password / empty body return 400 instead of 500.
+    const parseResult = signupSchema.safeParse(body);
+    if (!parseResult.success) {
+      const firstError = parseResult.error.errors[0];
+      return NextResponse.json({ message: firstError.message, code: "BAD_REQUEST" }, { status: 400 });
+    }
+
     /**
      * Im not sure its worth merging these two handlers. They are different enough to be separate.
      * Calcom handles things like creating a stripe customer - which we don't need to do for self hosted.
@@ -71,7 +80,11 @@ async function handler(req: NextRequest) {
     if (e instanceof HttpError) {
       return NextResponse.json({ message: e.message }, { status: e.statusCode });
     }
-    logger.error(e);
+    if (e instanceof ZodError) {
+      const firstError = e.errors[0];
+      return NextResponse.json({ message: firstError.message, code: "BAD_REQUEST" }, { status: 400 });
+    }
+    logger.error(e instanceof Error ? e.name : "UnknownError");
     return NextResponse.json({ message: "Internal server error" }, { status: 500 });
   }
 }
