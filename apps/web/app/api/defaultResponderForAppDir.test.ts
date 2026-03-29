@@ -57,6 +57,7 @@ describe("defaultResponderForAppDir", () => {
     expect(response.status).toBe(409);
     expect(json).toEqual({
       message: ErrorCode.NoAvailableUsersFound,
+      code: "CONFLICT",
       url: undefined,
       method: undefined,
     });
@@ -73,6 +74,7 @@ describe("defaultResponderForAppDir", () => {
     expect(response.status).toBe(429);
     expect(json).toEqual({
       message: "TOO_MANY_REQUESTS",
+      code: "TOO_MANY_REQUESTS",
       url: undefined,
       method: undefined,
     });
