@@ -10,6 +10,19 @@ import { performance } from "@calcom/lib/server/perfObserver";
 import { TRPCError } from "@trpc/server";
 import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 
+function getCodeFromHttpStatus(statusCode: number): string {
+  const map: Record<number, string> = {
+    400: "BAD_REQUEST",
+    401: "UNAUTHORIZED",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    409: "CONFLICT",
+    422: "UNPROCESSABLE_ENTITY",
+    429: "TOO_MANY_REQUESTS",
+  };
+  return map[statusCode] ?? "INTERNAL_SERVER_ERROR";
+}
+
 type Handler<T extends NextResponse | Response = NextResponse> = (
   req: NextRequest,
   { params }: { params: Promise<Params> }
@@ -64,6 +77,7 @@ export const defaultResponderForAppDir = <T extends NextResponse | Response = Ne
       return NextResponse.json(
         {
           message: serverError.message,
+          code: getCodeFromHttpStatus(serverError.statusCode),
           url: serverError.url,
           method: serverError.method,
         },
